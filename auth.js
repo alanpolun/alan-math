@@ -15,7 +15,32 @@ const db = getFirestore(app);
 
 // Global exports for the other scripts
 window.db = db;
-window.addDoc = addDoc;
+// A bare page-open is not practice: hold an 'entered' row until the student really
+// engages, otherwise log.html shows "已進入練習" for kids who bounce straight back
+// with 「Go Back」 (2026-11-27).
+let _pendingEntered = null;
+function _engage() {
+    if (window.__bizEngaged) return;
+    window.__bizEngaged = true;
+    if (_pendingEntered) {
+        const p = _pendingEntered; _pendingEntered = null;
+        try { addDoc(p.ref, p.data).catch(() => {}); } catch (e) {}
+    }
+}
+window.addEventListener('pagehide', () => { _pendingEntered = null; });
+document.addEventListener('input', _engage, true);
+document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('button, a') : null;
+    if (b && /檢查|提交|交卷|對答案|開始|生成|再來/.test(b.textContent || '')) _engage();
+}, true);
+
+window.addDoc = async (ref, data) => {
+    if (data && data.status === 'entered' && !window.__bizEngaged) {
+        _pendingEntered = { ref: ref, data: data };
+        return { id: 'deferred-entered' };
+    }
+    return addDoc(ref, data);
+};
 window.collection = collection;
 window.query = query;
 window.where = where;
