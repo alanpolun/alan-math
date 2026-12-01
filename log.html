@@ -204,6 +204,19 @@
         function renderTestLog(list, id, data) {
             const div = document.createElement('div');
             div.className = 'bg-white rounded-2xl p-6 shadow-md border-l-8 border-indigo-400';
+            // 2026-12-01: 睇 status 決定標籤，唔可以再用「有冇 timespend」判斷 ——
+            // 舊記錄冇 timespend 但其實係真做過（score 0 分），會被誤標成「已進入練習」。
+            const isEntered = data.status === 'entered';
+            const hasScore = data.score !== undefined && data.score !== null && data.score !== '';
+            let line;
+            if (isEntered) {
+                line = '<span class="text-emerald-500">✨ 已進入練習</span>';
+            } else {
+                const bits = [];
+                if (data.timespend) bits.push('用時：<strong>' + data.timespend + '</strong>');
+                if (hasScore) bits.push('得分：<strong>' + data.score + '</strong> 分');
+                line = bits.length ? bits.join('　') : '<span class="text-emerald-500">✅ 已完成</span>';
+            }
             div.innerHTML = `
                 <div class="flex justify-between items-start mb-3">
                     <span class="text-xs text-gray-400">${id}</span>
@@ -211,7 +224,7 @@
                 </div>
                 <p class="text-xl font-bold text-slate-800 mb-2">${data.test || '未知試卷'}</p>
                 <p class="text-lg text-indigo-600 font-bold">
-                    ${data.timespend ? `用時：<strong>${data.timespend}</strong>` : `<span class="text-emerald-500">✨ 已進入練習</span>`}
+                    ${line}
                 </p>
             `;
             list.appendChild(div);
